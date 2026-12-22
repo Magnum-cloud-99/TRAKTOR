@@ -2,6 +2,8 @@
 
 TRAKTOR adalah alat belakang layar MAGNUM (fork RustXNG, atribusi lisensi di LICENSE/NOTICE).
 
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="static/logo-wordmark.png"><img src="static/logo-wordmark-light.png" alt="TRAKTOR" width="320"></picture></p>
+
 <h1 align="center">
   TRAKTOR
 </h1>

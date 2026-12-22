@@ -106,7 +106,7 @@ class DocumentationConsistencyTests(unittest.TestCase):
             readme = (ROOT / filename).read_text(encoding="utf-8")
             self.assertIn("static/logo-wordmark.png", readme, filename)
             self.assertIn("static/logo-wordmark-light.png", readme, filename)
-            self.assertIn('alt="RustXNG"', readme, filename)
+            self.assertTrue('alt="RustXNG"' in readme or 'alt="TRAKTOR"' in readme, filename)
 
     def test_release_please_blocks_exclude_ip_addresses_and_versions_agree(self) -> None:
         # Generic x-release-please blocks rewrite any X.Y.Z substring inside them,

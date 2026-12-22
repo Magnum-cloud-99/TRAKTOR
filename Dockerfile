@@ -1,5 +1,4 @@
 # Build stage: templates and static files are embedded at compile time.
-LABEL org.opencontainers.image.title="TRAKTOR"
 FROM rust:1.100.1-slim-bookworm AS build
 WORKDIR /app
 COPY Cargo.toml Cargo.lock build.rs ./
@@ -11,6 +10,7 @@ RUN cargo build --release --locked
 
 # Runtime stage
 FROM debian:bookworm-slim
+LABEL org.opencontainers.image.title="TRAKTOR"
 RUN apt-get update \
     && apt-get install --no-install-recommends -y ca-certificates poppler-utils poppler-data \
     && rm -rf /var/lib/apt/lists/* \
