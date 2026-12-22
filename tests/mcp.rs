@@ -520,7 +520,7 @@ async fn search_explains_the_ranking_only_on_request() {
 #[tokio::test]
 async fn search_restores_snippets_when_explanations_do_not_fit() {
     let Fixture { client, .. } = connect().await;
-    for (budget, query, offset, limit) in [(780, "latest rust", 0, 3), (350, "rust", 5, 1)] {
+    for (budget, query, offset, limit) in [(780, "latest rust", 0, 3), (390, "rust", 5, 1)] {
         let mut args = json!({
             "query": query, "offset": offset, "limit": limit, "max_payload_chars": budget
         });
