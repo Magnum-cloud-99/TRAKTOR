@@ -661,6 +661,13 @@ impl ResultContainer {
         self.main
             .retain(|result| !rank::is_unmatched_mdn_result(result, query_terms));
 
+        // Google-style operators are enforced locally so they work even
+        // with engines that do not understand them.
+        let dork = crate::dork::DorkQuery::parse(query_text);
+        if dork.has_operators {
+            self.main.retain(|result| dork.matches(result));
+        }
+
         // --- near-duplicate consolidation ---
         // The URL key absorbs AMP, mobile and print copies, but the same
         // article published under two paths of one host (a re-published

@@ -139,6 +139,26 @@ class Record:
 
 
 @dataclass
+class ContentChunk:
+    """One semantic chunk of a scraped page's Markdown."""
+
+    id: str = ""
+    index: int = 0
+    heading_path: list[str] = field(default_factory=list)
+    kind: str = ""
+    text: str = ""
+    char_start: int = 0
+    char_end: int = 0
+    token_count: int = 0
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> Self:
+        known, extra = _split(cls, data)
+        return cls(**known, extra=extra)
+
+
+@dataclass
 class ScrapeResult:
     """Answer of ``GET /scrape`` (also one entry of a batch scrape)."""
 
@@ -171,6 +191,7 @@ class ScrapeResult:
     links: list[str] = field(default_factory=list)
     records: list[Record] = field(default_factory=list)
     raw: str | None = None
+    chunks: list[ContentChunk] = field(default_factory=list)
     fingerprint: str | None = None
     extra: dict[str, Any] = field(default_factory=dict)
     truncated_by_budget: bool = False
@@ -179,6 +200,7 @@ class ScrapeResult:
     def from_dict(cls, data: Mapping[str, Any]) -> Self:
         known, extra = _split(cls, data)
         known["records"] = [Record.from_dict(item) for item in known.get("records", [])]
+        known["chunks"] = [ContentChunk.from_dict(item) for item in known.get("chunks", [])]
         return cls(**known, extra=extra)
 
 

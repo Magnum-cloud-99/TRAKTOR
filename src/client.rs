@@ -1191,6 +1191,8 @@ pub struct ScrapeApiResult {
     #[serde(default)]
     pub raw: Option<String>,
     #[serde(default)]
+    pub chunks: Option<Vec<crate::content::ContentChunk>>,
+    #[serde(default)]
     pub fingerprint: Option<String>,
     #[serde(default)]
     pub truncated_by_budget: bool,

@@ -783,6 +783,10 @@ async fn finalize(
             }
             if let Some(text) = &full.report {
                 full.citation_checks = verify_inline_citations(text, &documents);
+                full.citation_summary = Some(crate::evidence::citation_summary(
+                    text,
+                    &full.citation_checks,
+                ));
             }
             let question = full.question.clone();
             budget.finish(full, |count| {

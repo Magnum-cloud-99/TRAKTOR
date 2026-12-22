@@ -74,6 +74,37 @@ pub struct CitationCheck {
     pub matched_terms: Vec<String>,
 }
 
+/// Aggregate honesty signal for a synthesized report: how many citations
+/// were checked, how many are supported, and how many factual-looking
+/// sentences carry no citation at all. The report itself is never altered.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
+pub struct CitationSummary {
+    pub checked: usize,
+    pub supported: usize,
+    pub unsupported: usize,
+    pub uncited_sentences: usize,
+}
+
+pub fn citation_summary(report: &str, checks: &[CitationCheck]) -> CitationSummary {
+    let supported = checks.iter().filter(|c| c.supported && c.in_range).count();
+    let uncited = report
+        .split(['.', '!', '?', '\n'])
+        .map(str::trim)
+        .filter(|sentence| {
+            sentence.chars().count() >= 40
+                && !sentence.starts_with('#')
+                && !sentence.contains('[')
+                && sentence.chars().any(|c| c.is_ascii_digit())
+        })
+        .count();
+    CitationSummary {
+        checked: checks.len(),
+        supported,
+        unsupported: checks.len() - supported,
+        uncited_sentences: uncited,
+    }
+}
+
 /// Locates up to `max_quotes` quotes: the best-scoring sentence of each
 /// top-relevance paragraph. Scores are the share of distinct query terms
 /// (whitespace tokens plus CJK/Hangul bigrams, case-insensitive) contained in

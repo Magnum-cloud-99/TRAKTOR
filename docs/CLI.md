@@ -53,7 +53,9 @@ and `--port` also accept the `--flag=value` form.
 | --- | --- |
 | `RUSTXNG_PROFILE` | default profile |
 | `SEARXNG_SETTINGS_PATH` | default settings file |
-| `SEARXNG_BIND_ADDRESS`, `SEARXNG_PORT` | default bind/port |
+| `SEARXNG_BIND_ADDRESS`, `SEARXNG_PORT` (`PORT` fallback for PaaS) | default bind/port |
+| `TRAKTOR_TOKEN` | private bearer token for every route except `/healthz` |
+| `TRAKTOR_REQUIRE_TOKEN=1` | refuse to start without a ≥32-char `TRAKTOR_TOKEN` (cloud deploys) |
 | `SEARXNG_SECRET` | `server.secret_key` |
 | `SEARXNG_BASE_URL` | public base URL |
 | `SEARXNG_DEBUG` | debug logging |

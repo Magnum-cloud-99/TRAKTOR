@@ -29,6 +29,7 @@ use axum::http::{StatusCode, header};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::get;
 use serde::Serialize;
+use sha2::{Digest as _, Sha256};
 use tokio::sync::{oneshot, watch};
 
 use crate::aggregator::Searcher;
@@ -154,6 +155,73 @@ async fn run_with_body_read_deadline(
     }
 }
 
+/// Constant-time bearer check (hash both sides first, like `/mcp`).
+fn bearer_matches(header: &str, expected: &str) -> bool {
+    let given = Sha256::digest(header.as_bytes());
+    let want = Sha256::digest(format!("Bearer {expected}").as_bytes());
+    given
+        .iter()
+        .zip(want.iter())
+        .fold(0u8, |acc, (x, y)| acc | (x ^ y))
+        == 0
+}
+
+fn raw_token_matches(header: &str, expected: &str) -> bool {
+    let given = Sha256::digest(header.trim().as_bytes());
+    let want = Sha256::digest(expected.as_bytes());
+    given
+        .iter()
+        .zip(want.iter())
+        .fold(0u8, |acc, (x, y)| acc | (x ^ y))
+        == 0
+}
+
+/// Private-token gate: when `server.auth_token` / `TRAKTOR_TOKEN` is set,
+/// every route except `/healthz` needs `Authorization: Bearer <token>`
+/// (or `X-Traktor-Token: <token>` for simple clients). `/healthz` stays
+/// open because Render/Railway probes carry no token and it reveals
+/// nothing beyond liveness. With no token configured the historical
+/// local/open behaviour is unchanged; cloud configs additionally set
+/// `TRAKTOR_REQUIRE_TOKEN=1`, which makes a missing token a startup error.
+async fn require_private_token(
+    axum::extract::State(state): axum::extract::State<AppState>,
+    request: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response {
+    let token = state.settings().server.auth_token.trim();
+    if token.is_empty() || request.uri().path() == "/healthz" {
+        return next.run(request).await;
+    }
+    let authorised = request
+        .headers()
+        .get(header::AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| bearer_matches(value, token))
+        || request
+            .headers()
+            .get("x-traktor-token")
+            .and_then(|value| value.to_str().ok())
+            .is_some_and(|value| raw_token_matches(value, token));
+    if authorised {
+        next.run(request).await
+    } else {
+        let mut response = (
+            StatusCode::UNAUTHORIZED,
+            [(header::CACHE_CONTROL, "no-store")],
+            axum::Json(serde_json::json!({
+                "error": "private token required",
+                "error_kind": "unauthorized",
+            })),
+        )
+            .into_response();
+        response.headers_mut().insert(
+            header::WWW_AUTHENTICATE,
+            header::HeaderValue::from_static("Bearer"),
+        );
+        response
+    }
+}
+
 /// The router of the instance.
 pub fn router(state: AppState) -> Router {
     router_with_body_read_timeout(state, REQUEST_BODY_READ_TIMEOUT)
@@ -212,6 +280,7 @@ pub fn router_with_body_read_timeout(state: AppState, body_read_timeout: Duratio
         )
         .route("/healthz", get(handlers::healthz))
         .route("/readyz", get(handlers::readyz))
+        .route("/prewarm", get(handlers::prewarm).post(handlers::prewarm))
         .route("/about", get(handlers::about))
         .route("/opensearch.xml", get(handlers::opensearch))
         .route("/robots.txt", get(handlers::robots))
@@ -250,11 +319,20 @@ pub fn router_with_body_read_timeout(state: AppState, body_read_timeout: Duratio
                 }
             }
         }))
-        .with_state(state);
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            require_private_token,
+        ))
+        .with_state(state.clone());
     // The MCP endpoint carries its own body limit and session state, so it is
     // merged after the shared layers; only the request-body deadline is shared.
     match mcp {
-        Some(mcp) => router.merge(mcp),
+        // /mcp keeps its own token/host checks; the private-token gate is
+        // layered on top so TRAKTOR_TOKEN alone is enough to close it too.
+        Some(mcp) => router.merge(mcp.layer(axum::middleware::from_fn_with_state(
+            state,
+            require_private_token,
+        ))),
         None => router,
     }
 }

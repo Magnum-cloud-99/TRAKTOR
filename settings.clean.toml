@@ -1,4 +1,4 @@
-# RustXNG "clean" profile: no external search at all.
+# TRAKTOR "clean" profile: no external search at all.
 #
 #   rustxng --profile clean         (built into the binary)
 #
@@ -16,7 +16,7 @@
 use_default_settings = false
 
 [general]
-instance_name = "RustXNG (clean)"
+instance_name = "TRAKTOR (clean)"
 
 [search]
 # No external search runs: the local indexes are the only sources.

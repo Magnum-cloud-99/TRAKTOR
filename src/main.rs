@@ -77,8 +77,10 @@ OPTIONS:
     -h, --help             Print this help
 
 ENVIRONMENT:
-    RUSTXNG_PROFILE, SEARXNG_SETTINGS_PATH, SEARXNG_BIND_ADDRESS, SEARXNG_PORT, SEARXNG_SECRET,
-    SEARXNG_BASE_URL, SEARXNG_DEBUG, SEARXNG_ENABLE_METRICS, RUST_LOG
+    RUSTXNG_PROFILE, SEARXNG_SETTINGS_PATH, SEARXNG_BIND_ADDRESS, SEARXNG_PORT (or PORT),
+    SEARXNG_SECRET, SEARXNG_BASE_URL, SEARXNG_DEBUG, SEARXNG_ENABLE_METRICS, RUST_LOG,
+    TRAKTOR_TOKEN (private bearer token for every route except /healthz),
+    TRAKTOR_REQUIRE_TOKEN=1 (refuse to start without a >=32-char TRAKTOR_TOKEN)
 ";
 
 struct Args {
@@ -921,7 +923,7 @@ fn profile_notice(profile: Profile) -> Option<&'static str> {
              conditions in docs/PROVIDERS.md before sending queries; personal use does \
              not override provider terms.",
         ),
-        Profile::Standard | Profile::Clean => None,
+        Profile::Standard | Profile::Clean | Profile::Indonesia | Profile::Lite => None,
     }
 }
 
@@ -996,6 +998,7 @@ mod tests {
         assert!(notice.contains("terms"), "{notice}");
         assert!(profile_notice(Profile::Standard).is_none());
         assert!(profile_notice(Profile::Clean).is_none());
+        assert!(profile_notice(Profile::Indonesia).is_none());
     }
 
     #[test]

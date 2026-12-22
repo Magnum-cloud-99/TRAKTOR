@@ -1533,6 +1533,41 @@ pub async fn readyz(State(state): State<AppState>) -> Response {
     (status, axum::Json(readiness)).into_response()
 }
 
+/// `GET|POST /prewarm` — wake-up handshake for on-demand (sleeping) hosts.
+///
+/// The platform wakes the container before this handler runs, so answering
+/// at all proves the process is up; the body additionally proves search is
+/// configured and reports the in-memory cache. It deliberately contacts no
+/// provider: a prewarm must be cheap, must not burn provider quota, and on
+/// Railway outbound traffic is what keeps a Free service awake (and billed),
+/// so warming must not itself keep the service up. Protected by the same
+/// private token as every route except `/healthz`.
+pub async fn prewarm(State(state): State<AppState>) -> Response {
+    let readiness = crate::diagnostics::Readiness::evaluate(
+        state.settings(),
+        state.searcher.registry.len(),
+        Some(state.searcher.has_open_index()),
+    );
+    let status = if readiness.ready {
+        StatusCode::OK
+    } else {
+        StatusCode::SERVICE_UNAVAILABLE
+    };
+    (
+        status,
+        [(header::CACHE_CONTROL, "no-store")],
+        axum::Json(serde_json::json!({
+            "status": if readiness.ready { "warm" } else { "not_ready" },
+            "ready": readiness.ready,
+            "engines": readiness.engines,
+            "local_index": readiness.local_index,
+            "cache": state.searcher.cache.stats(),
+            "auth": if state.settings().server.auth_token.trim().is_empty() { "open" } else { "token" },
+        })),
+    )
+        .into_response()
+}
+
 /// `GET /about`.
 pub async fn about(State(state): State<AppState>) -> Response {
     let settings = state.settings();

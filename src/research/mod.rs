@@ -27,7 +27,7 @@ pub use executor::execute;
 pub(crate) use executor::execute_with_progress;
 pub use stream::{EventSink, ResearchEvent, ResearchStream, StageState};
 
-use crate::evidence::{CitationCheck, EvidenceBundle};
+use crate::evidence::{CitationCheck, CitationSummary, EvidenceBundle};
 use crate::mcp::PayloadTokenizer;
 use crate::query::MAX_QUERY_CHARS;
 use crate::settings::{MAX_RESEARCH_DEADLINE, ResearchSettings};
@@ -144,6 +144,9 @@ pub struct ResearchReport {
     /// Checks of the `[n]` citations in `report`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub citation_checks: Vec<CitationCheck>,
+    /// Aggregate of `citation_checks` plus uncited factual sentences.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub citation_summary: Option<CitationSummary>,
 }
 
 /// Whether a run timed out before gathering anything, which is an error

@@ -1,8 +1,11 @@
+# TRAKTOR
+
+TRAKTOR adalah alat belakang layar MAGNUM (fork RustXNG, atribusi lisensi di LICENSE/NOTICE).
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="static/logo-wordmark.png"><img src="static/logo-wordmark-light.png" alt="TRAKTOR" width="320"></picture></p>
+
 <h1 align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="static/logo-wordmark-light.png">
-    <img src="static/logo-wordmark.png" alt="RustXNG" width="340">
-  </picture>
+  TRAKTOR
 </h1>
 
 <p align="center">
@@ -245,6 +248,7 @@ Select the source set with `--profile` (default: `standard`):
 | `GET` / `POST /research` | Multi-stage research with evidence (SSE or NDJSON) |
 | `POST /mcp` | MCP Streamable HTTP transport (`mcp.http = true`) |
 | `GET /healthz`, `/readyz` | Liveness and readiness (`503` when no source is configured) |
+| `GET` / `POST /prewarm` | Wake-up handshake for sleeping on-demand hosts; no provider call (see `deploy/cloud/README.id.md`) |
 | `GET /stats`, `/metrics` | Runtime metrics |
 
 Client SDKs: [Rust (`RustXngClient`)](src/client.rs) · [Python](sdk/python/README.md) · [TypeScript](sdk/typescript/README.md) · [Agent examples](examples/agent/README.md)

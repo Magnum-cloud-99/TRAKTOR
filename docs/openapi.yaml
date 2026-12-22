@@ -1547,6 +1547,22 @@ components:
           maximum: 3
         budget_usage:
           $ref: '#/components/schemas/BudgetUsage'
+        citation_summary:
+          type: object
+          description: Citation support counts. Omitted when unavailable.
+          properties:
+            checked:
+              type: integer
+              minimum: 0
+            supported:
+              type: integer
+              minimum: 0
+            unsupported:
+              type: integer
+              minimum: 0
+            uncited_sentences:
+              type: integer
+              minimum: 0
         extracted_records:
           type: array
           items:

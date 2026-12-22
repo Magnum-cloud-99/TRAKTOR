@@ -82,6 +82,18 @@ export interface ExtractedRecord {
 export type ScrapeStatus = "ok" | "error" | "not_modified";
 
 /** Answer of `GET /scrape` (also one entry of a batch scrape). */
+export interface ContentChunk {
+  id: string;
+  index: number;
+  heading_path: string[];
+  kind: string;
+  text: string;
+  char_start: number;
+  char_end: number;
+  token_count: number;
+  [key: string]: unknown;
+}
+
 export interface ScrapeResult {
   url: string;
   status: ScrapeStatus;
@@ -112,6 +124,7 @@ export interface ScrapeResult {
   links?: string[];
   records?: ExtractedRecord[];
   raw?: string;
+  chunks?: ContentChunk[];
   fingerprint?: string;
   truncated_by_budget?: boolean;
   truncatedByBudget?: boolean;

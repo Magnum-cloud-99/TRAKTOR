@@ -28,8 +28,8 @@ pub use compare::{
 };
 pub use independence::{ClusterReason, IndependenceReport, SourceCluster, evaluate_independence};
 pub use quote::{
-    CitationCheck, LocatedQuote, QuoteVerification, VerificationStatus, locate_quotes,
-    verify_inline_citations, verify_quote,
+    CitationCheck, CitationSummary, LocatedQuote, QuoteVerification, VerificationStatus,
+    citation_summary, locate_quotes, verify_inline_citations, verify_quote,
 };
 
 /// Documents analyzed per call; later ones are ignored.
