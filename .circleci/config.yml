@@ -7,17 +7,22 @@ jobs:
   test-linux:
     docker:
       - image: rust:1.89-bookworm
-    resource_class: medium
+    # medium+ (6 GB) + mold linker + capped build jobs: the default
+    # medium (4 GB) OOM-killed the GNU linker (signal 9) on this crate.
+    resource_class: medium+
     environment:
       PYTHONUTF8: "1"
+      CARGO_BUILD_JOBS: "2"
+      CARGO_INCREMENTAL: "false"
+      RUSTFLAGS: "-C link-arg=-fuse-ld=mold"
     steps:
       - checkout
       - run:
-          name: Install rustfmt, PDF extraction tools and Python
+          name: Install rustfmt, mold, PDF extraction tools and Python
           command: |
             rustup component add rustfmt
             apt-get update
-            apt-get install --no-install-recommends -y poppler-utils poppler-data python3 python3-yaml
+            apt-get install --no-install-recommends -y mold poppler-utils poppler-data python3 python3-yaml
       - run:
           name: Format check
           command: cargo fmt --all --check
