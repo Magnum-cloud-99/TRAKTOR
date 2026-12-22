@@ -357,8 +357,8 @@ def check_config(base: str) -> None:
         raise SmokeFailure(f"/config returned HTTP {status}")
     config = json.loads(body)
     version = config.get("version", "")
-    if not isinstance(version, str) or not version.startswith("RustXNG"):
-        raise SmokeFailure(f"/config version {version!r} does not start with 'RustXNG'")
+    if not isinstance(version, str) or not version.startswith("TRAKTOR"):
+        raise SmokeFailure(f"/config version {version!r} does not start with 'TRAKTOR'")
     git_url = (config.get("brand") or {}).get("GIT_URL")
     if git_url != GIT_URL:
         raise SmokeFailure(f"/config brand.GIT_URL is {git_url!r}, expected {GIT_URL!r}")
