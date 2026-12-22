@@ -56,3 +56,6 @@ Lihat [docs/id/TRAKTOR-MAGNUM.md](docs/id/TRAKTOR-MAGNUM.md).
 
 CI TRAKTOR: profil indonesia dan lite dicek otomatis.
 Terminal Live MAGNUM disiapkan sebagai panel rapi, bukan terminal mentah.
+Job macOS di CI bisa `cancelled` bila runner GitHub penuh
+(antre ±15 menit tanpa satu step pun jalan); itu bukan error
+kode, jalankan ulang job macOS-nya.
