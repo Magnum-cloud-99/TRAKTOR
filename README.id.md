@@ -53,3 +53,5 @@ hanya diterapkan bila pengguna memerintahkannya, misalnya `-site:go.id`.
 ## Integrasi MAGNUM
 
 Lihat [docs/id/TRAKTOR-MAGNUM.md](docs/id/TRAKTOR-MAGNUM.md).
+
+CI TRAKTOR: profil indonesia dan lite dicek otomatis.
