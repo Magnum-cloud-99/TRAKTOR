@@ -1,4 +1,4 @@
-# RustXNG "full" profile: the default configuration plus the HTML search
+# TRAKTOR "full" profile: the default configuration plus the HTML search
 # engines that the default leaves off because of their terms.
 #
 #   rustxng --profile full          (built into the binary)
@@ -15,7 +15,7 @@
 # and RustXNG does not try to get around such blocks.
 
 [general]
-instance_name = "RustXNG (full)"
+instance_name = "TRAKTOR (full)"
 
 # Yahoo (US): terms 2.4(9) prohibit automated access.
 [[engines]]

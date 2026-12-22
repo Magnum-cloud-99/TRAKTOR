@@ -1,0 +1,26 @@
+# TRAKTOR "indonesia" profile: Indonesian-first search for MAGNUM.
+#
+#   traktor --profile indonesia
+#
+# Same lawful keyless engines as the standard profile (no Google scraping,
+# no CAPTCHA bypass, no paid API key), tuned for Indonesia: Indonesian UI
+# and search language, moderate safe-search, and the rate limiter on so a
+# public instance cannot be flooded. Government and non-government results
+# are both included; exclude either only when the user asks, e.g.
+# `cctv -site:go.id`.
+
+[general]
+instance_name = "TRAKTOR"
+
+[server]
+limiter = true
+limiter_window = 60
+limiter_max = 30
+
+[search]
+safe_search = 1
+default_lang = "id"
+autocomplete = "wikipedia"
+
+[ui]
+default_locale = "id"

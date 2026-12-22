@@ -2215,8 +2215,26 @@ pub(crate) fn finish_markdown(markdown: &str, max: usize, clipped: bool) -> Stri
 }
 
 /// [`finish_markdown`] that also keeps the result within `max_bytes`.
+/// Remove zero-width, bidi-override and control characters that pages use
+/// to hide instructions from human readers while feeding them to AI agents.
+pub fn strip_invisible(text: &str) -> String {
+    text.chars()
+        .filter(|c| {
+            !matches!(c,
+                '\u{200b}'..='\u{200f}'
+                | '\u{202a}'..='\u{202e}'
+                | '\u{2060}'..='\u{2064}'
+                | '\u{feff}'
+                | '\u{00ad}')
+                && (!c.is_control() || matches!(c, '\n' | '\t'))
+        })
+        .collect()
+}
+
 fn finish_markdown_within(markdown: &str, max: usize, max_bytes: usize, clipped: bool) -> String {
     const ELLIPSIS_BYTES: usize = '…'.len_utf8();
+    let cleaned = strip_invisible(markdown);
+    let markdown = cleaned.as_str();
     let prefix = prefix_within(markdown, max, max_bytes);
     if max == 0 || (!clipped && prefix.len() == markdown.len()) {
         return prefix.to_string();

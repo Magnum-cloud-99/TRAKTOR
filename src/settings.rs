@@ -299,7 +299,7 @@ impl Default for General {
     fn default() -> Self {
         Self {
             debug: false,
-            instance_name: "RustXNG".into(),
+            instance_name: "TRAKTOR".into(),
             contact_url: String::new(),
             donation_url: String::new(),
             privacypolicy_url: String::new(),
@@ -1875,10 +1875,14 @@ pub enum Profile {
     Full,
     /// `settings.clean.toml`: search only locally prebuilt crawl and dump indexes.
     Clean,
+    /// `settings.indonesia.toml`: Indonesian-first TRAKTOR defaults.
+    Indonesia,
+    /// `settings.lite.toml`: Indonesian defaults, small resource budget.
+    Lite,
 }
 
 impl Profile {
-    pub const NAMES: &'static str = "standard, full, clean";
+    pub const NAMES: &'static str = "standard, full, clean, indonesia, lite";
 
     /// Parse a profile name (`default` and `normal` mean `standard`).
     pub fn parse(name: &str) -> Result<Profile, String> {
@@ -1886,6 +1890,8 @@ impl Profile {
             "standard" | "default" | "normal" => Ok(Profile::Standard),
             "full" => Ok(Profile::Full),
             "clean" => Ok(Profile::Clean),
+            "indonesia" | "id" | "traktor" => Ok(Profile::Indonesia),
+            "lite" | "hemat" => Ok(Profile::Lite),
             other => Err(format!(
                 "unknown profile {other:?} (choose one of: {})",
                 Profile::NAMES
@@ -1906,6 +1912,8 @@ impl Profile {
             Profile::Standard => "standard",
             Profile::Full => "full",
             Profile::Clean => "clean",
+            Profile::Indonesia => "indonesia",
+            Profile::Lite => "lite",
         }
     }
 
@@ -1915,6 +1923,8 @@ impl Profile {
             Profile::Standard => None,
             Profile::Full => Some(include_str!("../settings.full.toml")),
             Profile::Clean => Some(include_str!("../settings.clean.toml")),
+            Profile::Indonesia => Some(include_str!("../settings.indonesia.toml")),
+            Profile::Lite => Some(include_str!("../settings.lite.toml")),
         }
     }
 }
@@ -3083,6 +3093,17 @@ engines:
         assert!(!clean.search.official_sites);
         assert_eq!(Profile::parse("normal"), Ok(Profile::Standard));
         assert!(Profile::parse("everything").is_err());
+        let indonesia = Settings::load_profile(None, Profile::Indonesia).unwrap();
+        assert_eq!(indonesia.general.instance_name, "TRAKTOR");
+        assert_eq!(indonesia.ui.default_locale, "id");
+        assert_eq!(indonesia.search.default_lang, "id");
+        assert_eq!(indonesia.search.safe_search, 1);
+        assert!(indonesia.server.limiter_enabled());
+        assert!(enabled(&indonesia, "wikipedia"));
+        let lite = Settings::load_profile(None, Profile::Lite).unwrap();
+        assert_eq!(lite.ui.default_locale, "id");
+        assert!(lite.server.limiter_enabled());
+        assert_eq!(Profile::parse("hemat"), Ok(Profile::Lite));
     }
 
     #[test]
@@ -3098,7 +3119,7 @@ engines:
         let settings = Settings::load_profile(Some(&path), Profile::Full).unwrap();
         std::fs::remove_dir_all(&dir).ok();
         assert_eq!(settings.server.port, 19999);
-        assert_eq!(settings.general.instance_name, "RustXNG (full)");
+        assert_eq!(settings.general.instance_name, "TRAKTOR (full)");
         assert!(
             !settings
                 .enabled_engines()

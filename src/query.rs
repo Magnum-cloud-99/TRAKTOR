@@ -998,9 +998,9 @@ fn explicit_years(text: &str) -> Vec<u16> {
 fn detect_freshness(lower: &str, lower_tokens: &[String]) -> Freshness {
     let current_year = chrono::Datelike::year(&chrono::Utc::now()) as u16;
     let mut years = explicit_years(lower);
-    const THIS_YEAR: &[&str] = &["this year", "今年", "올해"];
-    const LAST_YEAR: &[&str] = &["last year", "昨年", "작년"];
-    const NEXT_YEAR: &[&str] = &["next year", "来年", "내년"];
+    const THIS_YEAR: &[&str] = &["this year", "tahun ini", "今年", "올해"];
+    const LAST_YEAR: &[&str] = &["last year", "tahun lalu", "昨年", "작년"];
+    const NEXT_YEAR: &[&str] = &["next year", "tahun depan", "来年", "내년"];
     if THIS_YEAR.iter().any(|p| lower.contains(p)) {
         years.push(current_year);
     }
@@ -1024,10 +1024,20 @@ fn detect_freshness(lower: &str, lower_tokens: &[String]) -> Freshness {
         "now",
         "current",
         "currently",
+        "terbaru",
+        "terkini",
+        "sekarang",
+        "kemarin",
+        "besok",
     ];
     const RECENT_PHRASES: &[&str] = &[
         "this week",
         "this month",
+        "hari ini",
+        "malam ini",
+        "minggu ini",
+        "bulan ini",
+        "baru saja",
         "just now",
         "right now",
         "今週",
@@ -1963,6 +1973,8 @@ mod tests {
             "今日の天気",
             "最新情報",
             "이번 주 소식",
+            "berita terbaru hari ini",
+            "gempa terkini sekarang",
         ] {
             assert_eq!(
                 understand(text).freshness,

@@ -180,6 +180,9 @@ pub struct SearchResponse {
     #[serde(serialize_with = "serialize_answers")]
     pub answers: Vec<String>,
     pub corrections: Vec<String>,
+    /// Honest notices about retired/unsupported query operators.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub query_warnings: Vec<String>,
     pub infoboxes: Vec<Infobox>,
     pub suggestions: Vec<String>,
     /// Upstream's JSON API emits `[engine, translated error]` pairs.
@@ -213,6 +216,7 @@ impl SearchResponse {
             results: Vec::new(),
             answers: Vec::new(),
             corrections: Vec::new(),
+            query_warnings: crate::dork::DorkQuery::parse(&query.query_text()).warnings,
             infoboxes: Vec::new(),
             suggestions: Vec::new(),
             unresponsive_engines: Vec::new(),

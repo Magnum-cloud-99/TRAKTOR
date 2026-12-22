@@ -498,6 +498,26 @@ struct Authority {
 /// unambiguous enough to act on.
 const AUTHORITIES: &[Authority] = &[
     Authority {
+        names: &["bmkg"],
+        canonical: &["bmkg.go.id"],
+    },
+    Authority {
+        names: &["bps", "badan pusat statistik"],
+        canonical: &["bps.go.id"],
+    },
+    Authority {
+        names: &["kemenkes", "kementerian kesehatan"],
+        canonical: &["kemkes.go.id"],
+    },
+    Authority {
+        names: &["kemendikbud", "kemendikdasmen"],
+        canonical: &["kemendikdasmen.go.id", "kemdikbud.go.id"],
+    },
+    Authority {
+        names: &["bank indonesia"],
+        canonical: &["bi.go.id"],
+    },
+    Authority {
         names: &["arxiv"],
         canonical: &["arxiv.org"],
     },
@@ -996,7 +1016,42 @@ pub(crate) fn authority(query: &str, url: &str) -> f64 {
     };
     let is_mirror = || MIRRORS.iter().any(|domain| domain_matches(&host, domain));
     let Some((authority, preferred)) = named_canonical(&lower) else {
-        return if is_mirror() { 0.2 } else { 0.5 };
+        if is_mirror() {
+            return 0.2;
+        }
+        // Indonesian official/academic domains lift only for Indonesian or
+        // official-seeking queries; government results are never filtered
+        // out by default, this only orders them.
+        const ID_HINTS: &[&str] = &[
+            "indonesia",
+            "resmi",
+            "pemerintah",
+            "jadwal",
+            "pengumuman",
+            "harga",
+            "cuaca",
+            "gempa",
+            "lowongan",
+            "sekolah",
+            "kampus",
+            "jalan",
+            "cctv",
+            "terbaru",
+            "hari ini",
+            "kabupaten",
+            "kecamatan",
+            "desa",
+            "kota",
+        ];
+        if ID_HINTS.iter().any(|h| lower.contains(h)) {
+            if host.ends_with(".go.id") || host.ends_with(".mil.id") {
+                return 0.7;
+            }
+            if host.ends_with(".ac.id") || host.ends_with(".sch.id") {
+                return 0.62;
+            }
+        }
+        return 0.5;
     };
     if canonical_matches(&host, preferred) {
         return 1.0;
@@ -1794,6 +1849,23 @@ mod tests {
             1.0
         );
         assert!(authority("docker run reference", "https://hub.docker.com/_/nginx") < 1.0);
+    }
+
+    #[test]
+    fn indonesian_official_authority() {
+        assert_eq!(
+            authority("gempa bmkg hari ini", "https://www.bmkg.go.id/"),
+            1.0
+        );
+        assert!(
+            authority(
+                "cctv jalan kota surabaya",
+                "https://dishub.surabaya.go.id/cctv"
+            ) > 0.5
+        );
+        assert!(authority("lowongan kampus indonesia", "https://www.ui.ac.id/") > 0.5);
+        // No lift for unrelated queries, and never a filter.
+        assert_eq!(authority("quantum flux", "https://example.go.id/"), 0.5);
     }
 
     #[test]

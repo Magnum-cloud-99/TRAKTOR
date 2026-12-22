@@ -1,0 +1,34 @@
+# TRAKTOR "lite" profile: hemat resource untuk HP lama / mini PC.
+#
+#   traktor --profile lite
+#
+# Indonesian defaults with smaller pools, shorter timeouts and a bounded
+# cache. Same lawful engines; nothing is scraped against provider terms.
+
+[general]
+instance_name = "TRAKTOR (lite)"
+
+[server]
+limiter = true
+limiter_window = 60
+limiter_max = 20
+
+[search]
+safe_search = 1
+default_lang = "id"
+timeout_limit = 2.5
+raw_content_limit = 3
+raw_content_chars = 4000
+
+[ui]
+default_locale = "id"
+
+[outgoing]
+pool_connections = 20
+pool_maxsize = 5
+request_timeout = 3.0
+
+[cache]
+backend = "memory"
+ttl = 600
+max_bytes = 8388608

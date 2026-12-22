@@ -921,7 +921,7 @@ fn profile_notice(profile: Profile) -> Option<&'static str> {
              conditions in docs/PROVIDERS.md before sending queries; personal use does \
              not override provider terms.",
         ),
-        Profile::Standard | Profile::Clean => None,
+        Profile::Standard | Profile::Clean | Profile::Indonesia | Profile::Lite => None,
     }
 }
 
@@ -996,6 +996,7 @@ mod tests {
         assert!(notice.contains("terms"), "{notice}");
         assert!(profile_notice(Profile::Standard).is_none());
         assert!(profile_notice(Profile::Clean).is_none());
+        assert!(profile_notice(Profile::Indonesia).is_none());
     }
 
     #[test]

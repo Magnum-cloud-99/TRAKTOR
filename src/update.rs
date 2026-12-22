@@ -128,13 +128,13 @@ pub async fn run(install: bool) -> Result<(), String> {
     }
     let current = release_version(env!("CARGO_PKG_VERSION"))?;
     if latest <= current {
-        println!("RustXNG {current} is up to date (latest: {latest}).");
+        println!("TRAKTOR {current} is up to date (latest: {latest}).");
         return Ok(());
     }
     let name = asset_name(&release.tag_name);
     let binary_url = asset_url(&release, &name)?;
     let checksum_url = asset_url(&release, &format!("{name}.sha256"))?;
-    println!("RustXNG {current} -> {latest}");
+    println!("TRAKTOR {current} -> {latest}");
     if !install {
         println!("Run rustxng --update to install.");
         return Ok(());
@@ -151,7 +151,7 @@ pub async fn run(install: bool) -> Result<(), String> {
     file.as_file().sync_all().map_err(|e| e.to_string())?;
     self_replace::self_replace(file.path())
         .map_err(|e| format!("could not replace executable: {e}"))?;
-    println!("Installed RustXNG {latest}. Settings were preserved. Restart the server to use it.");
+    println!("Installed TRAKTOR {latest}. Settings were preserved. Restart the server to use it.");
     Ok(())
 }
 

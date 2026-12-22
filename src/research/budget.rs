@@ -294,6 +294,7 @@ impl ResearchBudget {
                 .filter(|record| serde_json::to_writer(SizeLimit(1024), record).is_ok())
                 .cloned()
                 .collect(),
+            citation_summary: full.citation_summary.clone(),
             llm_used: full.llm_used,
             content_trust: full.content_trust.clone(),
             note: full.note.clone(),
@@ -619,6 +620,7 @@ fn trim(full: &ResearchReport, keep: &Keep, evidence: Option<EvidenceBundle>) ->
             .take(keep.citations)
             .cloned()
             .collect(),
+        citation_summary: full.citation_summary.clone(),
         llm_used: full.llm_used,
         content_trust: full.content_trust.clone(),
         note: full.note.clone(),

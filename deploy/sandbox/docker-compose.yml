@@ -1,0 +1,31 @@
+# TRAKTOR sandbox: MAGNUM background terminal (isolated).
+# Private deployment only. Do not publish ports publicly.
+services:
+  traktor:
+    build: ../..
+    command: ["--profile", "indonesia"]
+    environment:
+      RUSTXNG_BIND: "127.0.0.1:29483"
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    cpus: 1.0
+    restart: unless-stopped
+
+  sandbox-worker:
+    # Operator builds this image with only the selected Kali adapters.
+    # See README.md in this folder. No inbound ports, egress to target only.
+    image: traktor-sandbox-worker:local
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 128
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    environment:
+      SANDBOX_TIMEOUT_SECS: "120"
+      SANDBOX_RATE_LIMIT_PER_MINUTE: "30"
+    restart: unless-stopped

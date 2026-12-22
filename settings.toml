@@ -8,7 +8,7 @@ categories_as_tabs = ["general", "images", "videos", "news", "map", "music", "it
 
 [general]
 debug = false
-instance_name = "RustXNG"
+instance_name = "TRAKTOR"
 contact_url = ""
 enable_metrics = true
 
