@@ -57,3 +57,4 @@ Lihat [docs/id/TRAKTOR-MAGNUM.md](docs/id/TRAKTOR-MAGNUM.md).
 CI TRAKTOR: profil indonesia dan lite dicek otomatis.
 Terminal Live MAGNUM disiapkan sebagai panel rapi, bukan terminal mentah.
 Tes cache macet dilonggarkan untuk runner CI lambat.
+CI macOS menunggu runner GitHub.
