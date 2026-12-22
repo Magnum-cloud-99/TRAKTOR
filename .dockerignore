@@ -26,3 +26,6 @@ tools/
 .env
 searxng.toml
 __pycache__/
+
+# The on-demand cloud Dockerfile must stay reachable as a build file.
+!deploy/cloud/Dockerfile

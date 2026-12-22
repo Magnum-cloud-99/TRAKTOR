@@ -326,6 +326,16 @@ pub struct Server {
     pub shutdown_grace: u64,
     pub base_url: Option<String>,
     pub secret_key: String,
+    /// Private bearer token for every HTTP route except `/healthz`.
+    /// Empty keeps the local/open behaviour; set it (or `TRAKTOR_TOKEN`)
+    /// before any internet-facing deployment. Never serialised back out.
+    #[serde(default, skip_serializing)]
+    pub auth_token: String,
+    /// Fail startup unless `auth_token` is a strong token. Cloud deploy
+    /// configs set this (`TRAKTOR_REQUIRE_TOKEN=1`) so a missing token can
+    /// never silently become a public search proxy.
+    #[serde(default)]
+    pub require_auth: bool,
     /// `server.limiter`: the legacy boolean or a `[server.limiter]` table.
     pub limiter: LimiterSettings,
     /// Length of the legacy limiter window in seconds.
@@ -352,6 +362,8 @@ impl Default for Server {
             shutdown_grace: default_shutdown_grace(),
             base_url: None,
             secret_key: String::new(),
+            auth_token: String::new(),
+            require_auth: false,
             limiter: LimiterSettings::default(),
             limiter_window: 60,
             limiter_max: 30,
@@ -1312,9 +1324,30 @@ impl Settings {
                 self.server.bind_address = value;
             }
         }
+        // PaaS platforms (Render, Railway) inject PORT; SEARXNG_PORT wins.
+        if let Ok(value) = std::env::var("PORT") {
+            if let Ok(port) = value.trim().parse::<u16>() {
+                self.server.port = port;
+            }
+        }
         if let Ok(value) = std::env::var("SEARXNG_PORT") {
             if let Ok(port) = value.parse::<u16>() {
                 self.server.port = port;
+            }
+        }
+        for name in ["TRAKTOR_TOKEN", "RUSTXNG_AUTH_TOKEN"] {
+            if let Ok(value) = std::env::var(name) {
+                if !value.trim().is_empty() {
+                    self.server.auth_token = value.trim().to_string();
+                }
+            }
+        }
+        for name in ["TRAKTOR_REQUIRE_TOKEN", "RUSTXNG_REQUIRE_AUTH"] {
+            if let Ok(value) = std::env::var(name) {
+                self.server.require_auth = matches!(
+                    value.trim().to_ascii_lowercase().as_str(),
+                    "1" | "true" | "on" | "yes"
+                );
             }
         }
         if let Ok(value) = std::env::var("SEARXNG_SECRET") {
@@ -1370,6 +1403,17 @@ impl Settings {
         if self.server.port == 0 {
             return Err(SettingsError::Validation(
                 "server.port must not be 0".into(),
+            ));
+        }
+        let auth_token = self.server.auth_token.trim();
+        if self.server.require_auth && auth_token.chars().count() < 32 {
+            return Err(SettingsError::Validation(
+                "TRAKTOR_REQUIRE_TOKEN is set but TRAKTOR_TOKEN is missing or shorter than 32 characters; refusing to start a public instance without a private token".into(),
+            ));
+        }
+        if !auth_token.is_empty() && auth_token.chars().count() < 32 {
+            return Err(SettingsError::Validation(
+                "server.auth_token / TRAKTOR_TOKEN must be at least 32 characters".into(),
             ));
         }
         if self.server.method != "GET" && self.server.method != "POST" {
@@ -1771,6 +1815,11 @@ impl Settings {
         if !loopback && !self.server.limiter.is_enabled() {
             warnings.push(
                 "server.bind_address is not loopback while server.limiter is disabled".to_string(),
+            );
+        }
+        if !loopback && self.server.auth_token.trim().is_empty() {
+            warnings.push(
+                "server.bind_address is not loopback without TRAKTOR_TOKEN: every route except /healthz is open; set TRAKTOR_TOKEN and TRAKTOR_REQUIRE_TOKEN=1 for cloud deploys".to_string(),
             );
         }
         if !loopback && self.mcp.http && self.mcp.auth_token.trim().is_empty() {

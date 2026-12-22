@@ -248,6 +248,7 @@ Select the source set with `--profile` (default: `standard`):
 | `GET` / `POST /research` | Multi-stage research with evidence (SSE or NDJSON) |
 | `POST /mcp` | MCP Streamable HTTP transport (`mcp.http = true`) |
 | `GET /healthz`, `/readyz` | Liveness and readiness (`503` when no source is configured) |
+| `GET` / `POST /prewarm` | Wake-up handshake for sleeping on-demand hosts; no provider call (see `deploy/cloud/README.id.md`) |
 | `GET /stats`, `/metrics` | Runtime metrics |
 
 Client SDKs: [Rust (`RustXngClient`)](src/client.rs) · [Python](sdk/python/README.md) · [TypeScript](sdk/typescript/README.md) · [Agent examples](examples/agent/README.md)
