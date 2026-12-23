@@ -13,6 +13,7 @@ pub mod limiter;
 pub mod mcp_http;
 pub mod preferences;
 pub mod research_api;
+pub mod sandbox_api;
 pub mod scrape_api;
 #[cfg(test)]
 mod ssrf_tests;
@@ -281,6 +282,8 @@ pub fn router_with_body_read_timeout(state: AppState, body_read_timeout: Duratio
         .route("/healthz", get(handlers::healthz))
         .route("/readyz", get(handlers::readyz))
         .route("/prewarm", get(handlers::prewarm).post(handlers::prewarm))
+        .route("/sandbox/nmap", axum::routing::post(sandbox_api::nmap))
+        .route("/sandbox/run", axum::routing::post(sandbox_api::run))
         .route("/about", get(handlers::about))
         .route("/opensearch.xml", get(handlers::opensearch))
         .route("/robots.txt", get(handlers::robots))
