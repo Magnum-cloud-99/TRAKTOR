@@ -271,21 +271,51 @@ pub fn tool_plan(tool: &str, target: &str, ip: Ipv4Addr) -> Option<ToolPlan> {
             ],
             30,
         ),
+        // Katana lebih lengkap (23 Des, screenshot Jono hasil
+        // kurang parsial 60 dtk di ppalanwar.com): depth 3 +
+        // known-files (robots.txt + sitemap.xml, butuh depth
+        // >= 3) supaya peta URL cepat lengkap, concurrency 20,
+        // rate 30/dtk (default katana 150, tetap sopan),
+        // retry 0 + timeout per request 8 dtk supaya tidak
+        // membuang waktu, aset statis disaring dari output,
+        // crawl-duration 100 dtk di bawah timeout keras 110.
         "katana" => (
             "/usr/local/bin/katana",
             vec![
                 "-u".into(),
                 url,
                 "-depth".into(),
-                "2".into(),
+                "3".into(),
+                "-kf".into(),
+                "all".into(),
+                // Breadth-first: halaman dangkal/penting dulu,
+                // bukan tenggelam di artikel dalam. iqp: path
+                // sama beda query tidak di-crawl berulang.
+                // fs fqdn: hanya host persis target.
+                "-s".into(),
+                "breadth-first".into(),
+                "-iqp".into(),
+                "-fs".into(),
+                "fqdn".into(),
+                "-mrs".into(),
+                "1048576".into(),
+                "-c".into(),
+                "25".into(),
                 "-rate-limit".into(),
-                "10".into(),
+                "40".into(),
+                "-timeout".into(),
+                "8".into(),
+                "-retry".into(),
+                "0".into(),
+                "-ct".into(),
+                "100s".into(),
+                "-ef".into(),
+                "png,jpg,jpeg,gif,svg,webp,ico,css,js,map,woff,woff2,ttf,eot,mp4,mp3,avi,mov"
+                    .into(),
                 "-silent".into(),
                 "-no-color".into(),
-                "-timeout".into(),
-                "10".into(),
             ],
-            60,
+            110,
         ),
         // Tuning 123b: interesting file, misconfiguration, info
         // disclosure, software ID. Tanpa injection/SQLi/DoS.
@@ -485,7 +515,7 @@ async fn run_tool(tool: &str, target_raw: &str) -> Response {
                 match pipe.read(&mut potong).await {
                     Ok(0) | Err(_) => break,
                     Ok(n) => {
-                        if buf.len() < OUTPUT_MAX * 4 {
+                        if buf.len() < OUTPUT_MAX * 8 {
                             buf.extend_from_slice(&potong[..n]);
                         }
                     }
@@ -512,7 +542,7 @@ async fn run_tool(tool: &str, target_raw: &str) -> Response {
         }
         buf
     });
-    let (status, parsial) = match tokio::time::timeout(plan.timeout, child.wait()).await {
+    let (status, mut parsial) = match tokio::time::timeout(plan.timeout, child.wait()).await {
         Ok(Ok(st)) => (Some(st), false),
         Ok(Err(_)) => (None, false),
         Err(_) => {
@@ -520,6 +550,11 @@ async fn run_tool(tool: &str, target_raw: &str) -> Response {
             (None, true)
         }
     };
+    // Katana berhenti sendiri di -ct 100s dengan exit normal;
+    // itu tetap hasil terpotong waktu, bukan crawl tuntas.
+    if tool == "katana" && !parsial && mulai.elapsed() >= Duration::from_secs(98) {
+        parsial = true;
+    }
     // Beri pembaca pipa kesempatan menguras sisa output.
     let out_bytes = tokio::time::timeout(Duration::from_secs(3), baca_out)
         .await
@@ -532,9 +567,16 @@ async fn run_tool(tool: &str, target_raw: &str) -> Response {
         .and_then(|r| r.ok())
         .unwrap_or_default();
     let durasi_ms = mulai.elapsed().as_millis() as u64;
+    // Katana menghasilkan daftar URL panjang; batas umum
+    // 12000 char memotong peta URL situs besar.
+    let output_max = if tool == "katana" {
+        30_000
+    } else {
+        OUTPUT_MAX
+    };
     let output = String::from_utf8_lossy(&out_bytes)
         .chars()
-        .take(OUTPUT_MAX)
+        .take(output_max)
         .collect::<String>();
     let stderr = String::from_utf8_lossy(&err_bytes)
         .chars()
@@ -555,7 +597,11 @@ async fn run_tool(tool: &str, target_raw: &str) -> Response {
     let note = if parsial {
         format!(
             "{tool} dihentikan batas {} detik; hasil di atas PARSIAL (sebagian), bukan hasil lengkap. Audit etis permukaan publik: tanpa eksploitasi/login paksa; temuan untuk dilaporkan ke pemilik.",
-            plan.timeout.as_secs()
+            if tool == "katana" {
+                100
+            } else {
+                plan.timeout.as_secs()
+            }
         )
     } else {
         "Audit etis permukaan publik: tanpa eksploitasi/login paksa; temuan untuk dilaporkan ke pemilik."
@@ -715,6 +761,14 @@ mod tests {
                 "{tool}"
             );
         }
+        // Katana lengkap: depth 3 + known-files + concurrency
+        // + filter aset statis + batas crawl 100 dtk.
+        let p = tool_plan("katana", "example.com", ip).unwrap();
+        for wajib in ["3", "all", "25", "40", "100s", "breadth-first", "fqdn"] {
+            assert!(p.argv.contains(&wajib.to_string()), "katana {wajib}");
+        }
+        assert!(p.argv.iter().any(|a| a.contains("png,jpg")));
+        assert_eq!(p.timeout, Duration::from_secs(110));
         assert!(tool_plan("hydra", "example.com", ip).is_none());
     }
 }
